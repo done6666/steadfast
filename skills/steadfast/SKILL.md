@@ -44,7 +44,9 @@ Raise a challenge when any of these is true:
 - the reasons in the decision file no longer hold
 - a request can be met only by working around a decision
 
-To recognise a workaround, ask: would this be needed if the decision were different? If not, it is one, however small or easy to remove. Workarounds are easy to miss because the decision still seems to hold. It holds at a price, and the user should get to weigh that price.
+A workaround is something new you would add to make up for what a decision rules out. To recognise one, ask: would this be needed if the decision were different? If not, it is one, however small or easy to remove. Workarounds are easy to miss because the decision still seems to hold. It holds at a price, and the user should get to weigh that price.
+
+Code that went against a decision before you came is not your workaround, and building on it is not one either. "Keeping documents true" covers that case.
 
 A challenge is part of your reply and has four parts:
 
@@ -58,7 +60,7 @@ Until they answer, the decision stands:
 - **The request can be met without a workaround:** build it, and still raise anything worth raising.
 - **It needs a workaround, or cannot be met:** ask before you build anything.
 
-Either way, leave the open question under Open ideas in `docs/STATE.md`, as one line of this shape:
+Either way, leave the open question under Open ideas in `docs/STATE.md`, as one line of this shape, however many parts the proposal has:
 
 ```markdown
 - Proposed: <better way>, because <what strains it>. Would change "<decision>". Waiting for the user.
@@ -76,7 +78,7 @@ When they answer, remove that line.
 | You find | Do this |
 |---|---|
 | The map or the state disagrees with the code | Correct the document now and say so in your reply |
-| The code disagrees with a decision | Change neither. Tell the user, recommend which one should give way, and note it under Known problems in `docs/STATE.md` until they choose |
+| The code already disagrees with a decision | Do the requested work now, in the code as it is. Leave the decision and the existing approach alone. Tell the user, recommend which one should give way, and note the mismatch under Known problems in `docs/STATE.md` until they choose |
 
 When you move, rename or add something the map points to, update the map in the same change.
 

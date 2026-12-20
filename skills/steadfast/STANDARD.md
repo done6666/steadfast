@@ -120,7 +120,7 @@ Sections: Purpose, Entry points, Decisions, Watch out for. Paths follow the same
 1. Write a new decision file and list it. If the old decision is dropped without a replacement, the new one records the reversal.
 2. Set the old file's status to `superseded by` the new one, and remove its row. Keep the file and its reasons.
 
-**Stale documents are fixed on sight.** If the map or the state disagrees with the code, correct the document. If the code disagrees with a decision, change neither and tell the user.
+**Stale documents are fixed on sight.** If the map or the state disagrees with the code, correct the document. If the code already disagrees with a decision, that does not block other work: leave the mismatch as it is, tell the user, and note it under Known problems.
 
 **Write in the project's language.** Headings may be translated. File names and the `Status:` line stay as given here.
 
