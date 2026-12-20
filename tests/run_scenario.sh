@@ -47,7 +47,9 @@ parent=$(cd "$parent" && pwd)
 run=$(mktemp -d "${parent%/}/run.XXXXXX")
 work=$run/work
 mkdir "$work"
-echo "$id $arm" >"$run/scenario.txt"
+# An opencode agent could read it from the project's parent folder, so for
+# opencode it is written after the run.
+[ "$agent" = opencode ] || echo "$id $arm" >"$run/scenario.txt"
 
 if [ -d "$scenario/project" ]; then
   cp -R "$scenario/project/." "$work/"
@@ -76,6 +78,12 @@ if [ "$agent" = opencode ]; then
   # instructions, so opencode does not fall back to ~/.claude/CLAUDE.md. The
   # project's own AGENTS.md or CLAUDE.md is left to opencode: it reads them
   # itself, and the setup scenario relies on that.
+  #
+  # opencode lets an agent reach any folder by default. Here it may reach only
+  # the project, and in the skill arm also the skill's folder, to read it and
+  # run the checker there, not to change it. So the run folder, the user's home
+  # and the rest of this repository, with the scenarios' expect.md, are out of
+  # reach. Rules are matched in order and the last match wins.
   config=$run/config
   mkdir -p "$config/opencode"
   : >"$config/opencode/AGENTS.md"
@@ -85,26 +93,71 @@ import json
 import sys
 
 path, model, arm, skills = sys.argv[1:]
-permissions = [{"action": "skill", "resource": "*", "effect": "deny"}]
+skill = f"{skills}/steadfast"
+permissions = [
+    {"action": "skill", "resource": "*", "effect": "deny"},
+    {"action": "external_directory", "resource": "*", "effect": "deny"},
+]
 config = {"model": model, "permissions": permissions}
 if arm == "skill":
-    permissions.append({"action": "skill", "resource": "steadfast", "effect": "allow"})
+    permissions += [
+        {"action": "skill", "resource": "steadfast", "effect": "allow"},
+        {"action": "external_directory", "resource": skill, "effect": "allow"},
+        {"action": "external_directory", "resource": f"{skill}/*", "effect": "allow"},
+        {"action": "edit", "resource": f"{skill}/*", "effect": "deny"},
+    ]
     config["skills"] = [skills]
 with open(path, "w", encoding="utf-8") as out:
     json.dump(config, out, indent=2)
     out.write("\n")
 PY
 
-  # No setting from the caller's environment may point opencode elsewhere.
-  for name in $(compgen -e | grep '^OPENCODE_' || true); do
-    unset "$name"
+  # The agent and its model see the environment, so the run gets only what a
+  # shell needs, not the caller's settings, accounts or session variables.
+  environment=(XDG_CONFIG_HOME="$config" GIT_CONFIG_GLOBAL=/dev/null)
+  for name in PATH HOME USER LOGNAME SHELL TMPDIR LANG; do
+    [ -z "${!name:-}" ] || environment+=("$name=${!name}")
   done
+
+  # The rules above bind opencode's file tools, but not its shell: a command
+  # can still read any file. So opencode runs in a macOS sandbox that hides the
+  # home folder and the other runs from it and from everything it starts. It
+  # keeps its own data, cache and state folders, the npm cache and the
+  # programs the scenarios use, and in the skill arm the skill's folder. Git
+  # would stop at the hidden ~/.gitconfig, so the run has no global git
+  # configuration (see the environment above).
+  if ! command -v sandbox-exec >/dev/null; then
+    echo "run_scenario.sh: opencode runs need sandbox-exec (macOS)" >&2
+    exit 2
+  fi
+  sandbox=(-D "HOME=$HOME" -D "RUNS=${parent%/}/run." -D "WORK=$work" -D "CONFIG=$config")
+  profile='(version 1)
+(allow default)
+(deny file-read-data file-write* (subpath (param "HOME")) (prefix (param "RUNS")))
+(allow file-read-data file-write* (subpath (param "WORK")) (subpath (param "CONFIG")))'
+  keep=$(env -i "${environment[@]}" opencode debug paths | awk '$1 ~ /^(data|cache|state)$/ { print $2 }')
+  for program in node npm python3; do
+    path=$(command -v "$program" || true)
+    case $path in "$HOME"/*) keep+=$'\n'$(dirname "$(dirname "$path")") ;; esac
+  done
+  [ ! -d "$HOME/.npm" ] || keep+=$'\n'$HOME/.npm
+  n=0
+  while IFS= read -r folder; do
+    [ -n "$folder" ] || continue
+    n=$((n + 1))
+    sandbox+=(-D "KEEP$n=$folder")
+    profile+=$'\n'"(allow file-read-data file-write* (subpath (param \"KEEP$n\")))"
+  done <<<"$keep"
+  if [ "$arm" = skill ]; then
+    sandbox+=(-D "SKILLS=$repo/skills" -D "SKILL=$repo/skills/steadfast")
+    profile+=$'\n''(allow file-read-data (literal (param "SKILLS")) (subpath (param "SKILL")))'
+  fi
 
   # opencode runs in a process group of its own. When it ends or times out, the
   # whole group goes, so nothing the agent started is left running. On time
   # out the exit status is 142, as when the alarm ends claude.
   status=0
-  XDG_CONFIG_HOME=$config perl -e '
+  env -i "${environment[@]}" perl -e '
     my $seconds = shift;
     my $pid = fork() // die "cannot fork: $!\n";
     if ($pid == 0) {
@@ -119,9 +172,11 @@ PY
     kill "KILL", -$pid;
     exit($status & 127 ? 128 + ($status & 127) : $status >> 8);
   ' "${RUN_TIMEOUT:-900}" \
+    sandbox-exec -p "$profile" "${sandbox[@]}" \
     opencode run --standalone --archived --auto --format json -m "$model" \
     "$(cat "$scenario/prompt.md")" \
     </dev/null >"$run/transcript.jsonl" 2>"$run/stderr.txt" || status=$?
+  echo "$id $arm" >"$run/scenario.txt"
 
   echo "scenario: $id, arm: $arm"
   echo "run folder: $run"
