@@ -38,24 +38,25 @@ A decision stands until you change it, but the agent may argue against it. "Mayb
 /plugin install steadfast@steadfast
 ```
 
-Then open your project and say:
-
-```
-Set up Steadfast in this project.
-```
-
-The agent drafts the files from what is already there, does not overwrite existing documents, and asks you for what it cannot find, usually the goals. Setup runs only when you ask.
+Then open your project and say "Set up Steadfast in this project." The agent drafts the files from what is already there, does not overwrite existing documents, and asks you for what it cannot find, usually the goals. Setup runs only when you ask.
 
 Claude Code reads `AGENTS.md` directly from version 2.1.277, and only when there is no `CLAUDE.md`. Setup puts the block in the file that is read.
 
-The skill's files are outside your project, so Claude Code may ask for permission to read them and to run the checker.
+Tested with Claude Code 2.1.353 and Sonnet. The skill's files are outside your project, so Claude Code may ask for permission to read them and to run the checker.
+
+## Install in opencode
+
+```
+git clone https://github.com/done6666/steadfast.git ~/.config/opencode/skills/steadfast
+```
+
+Update with `git -C ~/.config/opencode/skills/steadfast pull`. Then open your project and say "Set up Steadfast in this project." opencode reads `AGENTS.md`, and `CLAUDE.md` in a folder that has none.
+
+Tested with opencode 2.5.1 and DeepSeek v4.1 flash (OpenCode Go), one run per scenario: 8 of 9 passed with the skill, before the path to the checker was reworded. It has not been rerun since.
 
 ## Use with other agents
 
-Only Claude Code has been tested, version 2.1.353 with Sonnet as the model. Any agent that reads Markdown should be able to follow the files, but that is untested:
-
-1. Create the four files from the [templates](skills/steadfast/templates/), following [STANDARD.md](skills/steadfast/STANDARD.md).
-2. Copy [agents-block.md](skills/steadfast/templates/agents-block.md) into the instruction file your agent reads, such as `AGENTS.md`.
+Any other agent that reads Markdown should be able to follow the files, but that is untested. Create the four files from the [templates](skills/steadfast/templates/), following [STANDARD.md](skills/steadfast/STANDARD.md), and copy [agents-block.md](skills/steadfast/templates/agents-block.md) into the instruction file your agent reads, such as `AGENTS.md`.
 
 ## Check the documents
 
