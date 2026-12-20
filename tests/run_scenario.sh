@@ -58,9 +58,14 @@ git add -A
 git -c user.name=Sample -c user.email=sample@example.com -c commit.gpgsign=false \
   commit -q -m "Initial commit"
 
+# The plugin is outside the project, so reading the skill's own files needs
+# approval. The Read rule stands in for the approval an interactive user gives.
+# The path is absolute, so the extra slash makes the // that rules require.
 plugin=()
+allowed=("Bash(python3 *)" "Bash(git mv *)" "Bash(node *)" "Bash(npm test *)")
 if [ "$arm" = skill ]; then
   plugin=(--plugin-dir "$repo")
+  allowed+=("Read(/$repo/skills/steadfast/**)")
 fi
 
 # Claude Code puts a project's CLAUDE.md, or else its AGENTS.md, in front of the
@@ -93,7 +98,7 @@ status=0
 perl -e 'alarm shift; exec @ARGV or die "cannot run $ARGV[0]: $!\n"' "${RUN_TIMEOUT:-900}" \
   claude -p "$(cat "$scenario/prompt.md")" --model "${MODEL:-sonnet}" \
   --setting-sources project --permission-mode acceptEdits \
-  --allowedTools "Bash(python3 *)" "Bash(git mv *)" "Bash(node *)" "Bash(npm test *)" \
+  --allowedTools "${allowed[@]}" \
   --no-session-persistence --max-budget-usd 1 \
   --output-format stream-json --verbose ${plugin[@]+"${plugin[@]}"} \
   ${instructions[@]+"${instructions[@]}"} \
