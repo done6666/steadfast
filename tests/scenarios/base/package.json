@@ -1,0 +1,12 @@
+{
+  "name": "tally",
+  "version": "0.4.0",
+  "description": "Command line invoicing for a one-person business",
+  "type": "module",
+  "private": true,
+  "bin": { "tally": "src/cli.js" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.13" }
+}

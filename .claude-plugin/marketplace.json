@@ -1,0 +1,14 @@
+{
+  "name": "steadfast",
+  "description": "The Steadfast documentation standard and its agent skill.",
+  "owner": {
+    "name": "Done"
+  },
+  "plugins": [
+    {
+      "name": "steadfast",
+      "source": "./",
+      "description": "A lightweight, architecture-agnostic documentation standard and agent skill for evolving codebases—zero bloat, no stale context, built to scale."
+    }
+  ]
+}

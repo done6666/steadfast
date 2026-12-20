@@ -1,0 +1,9 @@
+{
+  "name": "steadfast",
+  "version": "0.1.0",
+  "description": "A lightweight, architecture-agnostic documentation standard and agent skill for evolving codebases—zero bloat, no stale context, built to scale.",
+  "author": {
+    "name": "Done"
+  },
+  "license": "MIT"
+}
