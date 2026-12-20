@@ -91,6 +91,14 @@ class CheckTests(Case):
                                "docs/MAP.md:1", "docs/map/a.md:1", "docs/map/z.md:1",
                                "docs/decisions/2026-01-01-x.md:1"])
 
+    def test_problems_in_a_file_follow_line_order_file_level_first(self):
+        self.write("docs/MAP.md", "`src/none/`\n[x](nope.md)\n" + "a" * 12000)
+        self.assertEqual(self.problems(), [
+            "docs/MAP.md: 12025 characters, limit 12000",
+            "docs/MAP.md:1: path not found: src/none/",
+            "docs/MAP.md:2: broken link: nope.md",
+        ])
+
     def test_other_docs_untouched(self):
         self.write("docs/notes.md", "[x](nope.md)\n")
         self.assertEqual(self.problems(), [])

@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Callable, List
+from typing import Callable, List, Tuple
 from urllib.parse import unquote
 
 LIMITS = {
@@ -53,7 +53,6 @@ class Doc:
             if fence is None:
                 yield number, INLINE_CODE.sub(lambda m: " " * len(m.group(0)), line)
 
-
     def code_spans(self):
         """Yield (line number, inline code content) outside fenced code."""
         fence = None
@@ -86,19 +85,21 @@ class Doc:
                 yield number, target, resolved
 
 
-Rule = Callable[[Doc], List[str]]
+# A problem is (line number, message); line 0 means the whole file.
+Problem = Tuple[int, str]
+Rule = Callable[[Doc], List[Problem]]
 
 
 def limit_rule(limit: int) -> Rule:
-    def rule(doc: Doc) -> List[str]:
+    def rule(doc: Doc) -> List[Problem]:
         if len(doc.text) > limit:
-            return [f"{doc.rel}: {len(doc.text)} characters, limit {limit}"]
+            return [(0, f"{len(doc.text)} characters, limit {limit}")]
         return []
     return rule
 
 
-def link_rule(doc: Doc) -> List[str]:
-    return [f"{doc.rel}:{number}: broken link: {target}"
+def link_rule(doc: Doc) -> List[Problem]:
+    return [(number, f"broken link: {target}")
             for number, target, resolved in doc.links() if not resolved.exists()]
 
 
@@ -107,7 +108,7 @@ def is_repo_path(text: str) -> bool:
             and text[0] not in "/@~" and not text.startswith("#"))
 
 
-def map_rule(doc: Doc) -> List[str]:
+def map_rule(doc: Doc) -> List[Problem]:
     problems = []
     for number, code in doc.code_spans():
         if not is_repo_path(code):
@@ -115,9 +116,9 @@ def map_rule(doc: Doc) -> List[str]:
         path, _, name = code.partition("#")
         target = doc.root / path
         if not target.exists():
-            problems.append(f"{doc.rel}:{number}: path not found: {code}")
+            problems.append((number, f"path not found: {code}"))
         elif name and not file_contains(target, name):
-            problems.append(f"{doc.rel}:{number}: name not found: {code}")
+            problems.append((number, f"name not found: {code}"))
     return problems
 
 
@@ -150,27 +151,27 @@ def listed_decisions(root: Path) -> Counter:
 
 
 def decision_rule(listed: Counter) -> Rule:
-    def rule(doc: Doc) -> List[str]:
+    def rule(doc: Doc) -> List[Problem]:
         file_name = doc.rel.rsplit("/", 1)[-1]
         if not DECISION_NAME.match(file_name[:-3]):
-            return [f"{doc.rel}: file name must be YYYY-MM-DD-slug.md"]
+            return [(0, f"file name must be YYYY-MM-DD-slug.md")]
         status = next((line for line in doc.lines if line.startswith("Status:")), "")
         match = STATUS.match(status)
         if not match:
-            return [f"{doc.rel}: no valid Status line"]
+            return [(0, f"no valid Status line")]
         count = listed[file_name]
         if match.group(1) == "active":
             if count == 0:
-                return [f"{doc.rel}: active but not listed"]
+                return [(0, f"active but not listed")]
             if count > 1:
-                return [f"{doc.rel}: listed {count} times"]
+                return [(0, f"listed {count} times")]
             return []
         problems = []
         if count:
-            problems.append(f"{doc.rel}: superseded but still listed")
+            problems.append((0, f"superseded but still listed"))
         successor = match.group(2)
         if not (doc.root / "docs" / "decisions" / f"{successor}.md").is_file():
-            problems.append(f"{doc.rel}: superseded by missing decision: {successor}")
+            problems.append((0, f"superseded by missing decision: {successor}"))
         return problems
     return rule
 
@@ -211,8 +212,9 @@ def check(root: Path) -> List[str]:
         except UnicodeDecodeError:
             problems.append(f"{rel}: not valid UTF-8")
             continue
-        for rule in rules:
-            problems.extend(rule(doc))
+        found = [problem for rule in rules for problem in rule(doc)]
+        for number, message in sorted(found, key=lambda problem: problem[0]):
+            problems.append(f"{rel}:{number}: {message}" if number else f"{rel}: {message}")
     return problems
 
 
