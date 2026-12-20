@@ -1,0 +1,148 @@
+# The Steadfast standard
+
+Steadfast is a small set of Markdown files that tells a coding agent, at the start of every session, what it needs to know about a project. It works with any kind of project and any agent. It is written for projects whose plan takes shape along the way and whose code may grow very large.
+
+The files answer five questions:
+
+| Question | File |
+|---|---|
+| What is this project? | `docs/PROJECT.md` |
+| What are we aiming for? | `docs/PROJECT.md` |
+| What have we decided, and why? | `docs/DECISIONS.md`, with details in `docs/decisions/` |
+| Where do things stand? | `docs/STATE.md` |
+| Where in the code do I look? | `docs/MAP.md`, with details in `docs/map/` |
+
+## Files and limits
+
+| Path | Holds | Read | Most characters |
+|---|---|---|---|
+| `AGENTS.md` or `CLAUDE.md` | the pointer block | every session | no limit |
+| `docs/PROJECT.md` | what it is, goals, what is not a goal | every session | 4,000 |
+| `docs/STATE.md` | now, next, open ideas, known problems | every session | 4,000 |
+| `docs/DECISIONS.md` | decisions in force, one line each | every session | 12,000 |
+| `docs/MAP.md` | areas of the code and where to start in each | every session | 12,000 |
+| `docs/decisions/*.md` | one decision per file, with its reasons | when the task touches it | no limit |
+| `docs/map/*.md` | details of one area | when the task touches it | 12,000 each |
+
+The four files directly under `docs/` are required. The two folders appear when there is something to put in them. Any other file in `docs/` is outside the standard.
+
+Limits count characters, not lines or bytes. They keep what is read every session at 32,000 characters or less, plus the pointer block, however large the code gets.
+
+When a file reaches its limit:
+
+- **`MAP.md`**: move the details of an area to `docs/map/<area>.md` and link to it.
+- **`DECISIONS.md`**: move the rows that concern a single area to the Decisions section of that area's file.
+- **`PROJECT.md` and `STATE.md`**: shorten the text.
+- **An area file**: split the area in two.
+
+## File formats
+
+The `templates/` folder has a starting copy of each file. Replace every `<...>` placeholder with real content, or delete it if there is nothing to say yet.
+
+### PROJECT.md
+
+Sections: What it is, Goals, Not goals.
+
+### STATE.md
+
+Sections: Now, Next, Open ideas, Known problems.
+
+### DECISIONS.md
+
+A single list. Each row links to the decision file and gives the reason in one sentence:
+
+```markdown
+- [Store data in SQLite](decisions/2026-03-14-sqlite-storage.md): one user, and a backup is a file copy.
+```
+
+### Decision files
+
+The file name is `YYYY-MM-DD-short-name.md`: the date of the decision, then lowercase letters `a-z`, digits and hyphens. There are no sequence numbers, because two branches could take the same one.
+
+A complete file, `docs/decisions/2026-03-14-sqlite-storage.md`:
+
+```markdown
+# Store data in SQLite
+
+Status: active
+
+## Decision
+
+All application data lives in one SQLite file in the user's data folder.
+
+## Why
+
+The app has one user on one machine. Nothing needs installing, and a backup is a file copy.
+
+## Rejected
+
+- PostgreSQL: the user would have to run a server.
+- JSON files: searching 50,000 invoices took four seconds.
+
+## Reconsider when
+
+Two people need to edit the same data.
+```
+
+The status line has two forms: `Status: active`, or `Status: superseded by 2026-09-02-postgres-storage`, which names the newer file without `.md`.
+
+### MAP.md
+
+One section, Areas, with one row per area: name, folder, what it does, where to start and, if there is an area file, a link to it.
+
+```markdown
+- **Billing** (`src/billing/`): creates and sends invoices. Start at `src/billing/invoice.ts#createInvoice`. [Details](map/billing.md)
+```
+
+Write paths from the project root, in backticks. A path must contain a `/`, so write a file in the root as `./main.py`. To point at something inside a file, add `#` and a name exactly as it appears there. Never write line numbers; they go stale with the next edit.
+
+### Area files
+
+Sections: Purpose, Entry points, Decisions, Watch out for. Paths follow the same rules as in `MAP.md`. The Decisions section holds rows moved from `DECISIONS.md`; from here the link starts with `../decisions/`.
+
+## Rules
+
+**Each fact has one home.** Link to it from elsewhere instead of repeating it. Leave out anything a quick look at the code shows.
+
+**State is overwritten.** `STATE.md` describes the project as it is today. Delete finished work; git has the history.
+
+**Decisions are the user's.**
+
+- Record a choice as soon as the user clearly makes it or accepts a proposal, and tell them in one line.
+- Record only choices that could reasonably have gone another way and would take work to reverse. Implementation details the agent picked are not decisions; if one matters, ask the user.
+- "Maybe" and "what if" are not decisions. Put them under Open ideas in `STATE.md`.
+- Each active decision is listed exactly once, in `DECISIONS.md` or in one area file.
+
+**Decisions are open to challenge.** When a new idea conflicts with a decision, or there is a better way, the agent names the decision, explains the better way and what it would cost, and proposes it. The decision stands until the user agrees to change it. Then:
+
+1. Write a new decision file and list it.
+2. Set the old file's status to `superseded by` the new one, and remove its row from the list. Keep the file and its reasons.
+
+**Stale documents are fixed on sight.** If the map or the state disagrees with the code, correct the document. If the code disagrees with a decision, change neither and tell the user.
+
+**Write in the project's language.** Headings may be translated. File names and the `Status:` line stay as given here.
+
+## The pointer block
+
+`templates/agents-block.md` tells any agent where the files are and gives the basic rules, so an agent without the skill can follow them too. Copy it with its `<!-- steadfast -->` markers.
+
+| The project has | Put the block in |
+|---|---|
+| neither `AGENTS.md` nor `CLAUDE.md` | a new `AGENTS.md` |
+| only one of them | that file |
+| both | `AGENTS.md`; if `CLAUDE.md` does not import it, add `@AGENTS.md` as its first line |
+
+The import is needed because Claude Code does not read `AGENTS.md` when there is a `CLAUDE.md`.
+
+## The checker
+
+`scripts/check.py` needs only Python 3 and never changes a file. Run `python3 check.py [project folder]`; without a folder it looks upward from the current one for `docs/PROJECT.md`. It prints one line per problem and reports:
+
+- a required file that is missing, a file over its limit, or text that is not UTF-8
+- a link to a local file that does not exist
+- a path in `MAP.md` or an area file that does not exist, or a `#name` that no longer appears in its file
+- a decision file with a wrong name or status line, an active decision not listed exactly once, or a superseded one that is still listed or whose successor is missing
+
+It ignores examples in code, except that backticked paths in the map are checked. Paths that start with `/`, `@` or `~`, or contain a space or any of `* < > { } $ :`, are skipped. Use plain inline links, `[text](path)`: reference-style links and `<angle-bracket>` targets are not reliably checked. It does not check heading anchors or web addresses.
+
+The checker cannot tell whether a document is true; that is the agent's job. Without Python, make the same checks by hand.
