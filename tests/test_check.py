@@ -83,7 +83,8 @@ class CheckTests(Case):
         self.write("docs/MAP.md", "[x](b.md)\n")
         self.write("docs/map/z.md", "[x](c.md)\n")
         self.write("docs/map/a.md", "[x](d.md)\n")
-        self.write("docs/decisions/2026-01-01-x.md", "[x](e.md)\n")
+        self.write("docs/decisions/2026-01-01-x.md", "[x](e.md)\nStatus: active\n")
+        self.write("docs/DECISIONS.md", "[x](decisions/2026-01-01-x.md)\n")
         self.write("docs/STATE.md", "\n[x](g.md)\n[x](f.md)\n")
         got = [p.split(": broken")[0] for p in self.problems()]
         self.assertEqual(got, ["docs/PROJECT.md:1", "docs/STATE.md:2", "docs/STATE.md:3",
@@ -93,6 +94,159 @@ class CheckTests(Case):
     def test_other_docs_untouched(self):
         self.write("docs/notes.md", "[x](nope.md)\n")
         self.assertEqual(self.problems(), [])
+
+
+D = "docs/decisions/2026-01-02-use-csv.md"
+LIST = "- [Use CSV](decisions/2026-01-02-use-csv.md): x\n"
+
+
+class MapTests(Case):
+    def test_map_paths_and_names(self):
+        self.write("src/billing/invoice.ts", "export function createInvoice() {}\n")
+        self.write("docs/MAP.md", "`src/billing/` `src/billing/invoice.ts#createInvoice`\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_map_missing_path_and_renamed_name(self):
+        self.write("src/billing/invoice.ts", "export function issueInvoice() {}\n")
+        self.write("docs/MAP.md", "`src/pdf/`\n`src/billing/invoice.ts#createInvoice`\n`src/billing#x`\n")
+        self.assertEqual(self.problems(), [
+            "docs/MAP.md:1: path not found: src/pdf/",
+            "docs/MAP.md:2: name not found: src/billing/invoice.ts#createInvoice",
+            "docs/MAP.md:3: name not found: src/billing#x",
+        ])
+
+    def test_map_ignores_non_paths(self):
+        self.write("docs/MAP.md", "`/api/users` `@scope/pkg` `~/x` `src/*/a.ts` `GET a/b` `http://a/b`\n"
+                                  "```\n`src/none/`\n```\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_map_missing_path_shows_whole_reference(self):
+        self.write("docs/MAP.md", "`src/gone.py#main`\n")
+        self.assertEqual(self.problems(), ["docs/MAP.md:1: path not found: src/gone.py#main"])
+
+    def test_map_root_file_and_area_map(self):
+        self.write("main.py", "def main(): pass\n")
+        self.write("docs/map/core.md", "`./main.py#main` `./nope.py`\n")
+        self.assertEqual(self.problems(), ["docs/map/core.md:1: path not found: ./nope.py"])
+
+    def test_map_name_in_binary_and_non_utf8_target(self):
+        (self.root / "bin.dat").write_bytes(b"\xff\xfe\x00needle\x80")
+        self.write("old.txt", "Durum ş\n", encoding="iso-8859-9")
+        self.write("docs/MAP.md", "`./bin.dat#needle` `./old.txt#Durum` `./old.txt#missing`\n")
+        self.assertEqual(self.problems(), ["docs/MAP.md:1: name not found: ./old.txt#missing"])
+
+    def test_map_unicode_name(self):
+        self.write("a.py", "def şablon(): pass\n")
+        self.write("docs/MAP.md", "`./a.py#şablon`\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_map_rule_does_not_apply_to_other_docs(self):
+        self.write("docs/STATE.md", "`src/none/`\n")
+        self.assertEqual(self.problems(), [])
+
+
+class DecisionTests(Case):
+    def decision(self, name="2026-01-02-use-csv", status="active"):
+        self.write(f"docs/decisions/{name}.md", f"# T\n\nStatus: {status}\n")
+
+    def test_decision_listed_once(self):
+        self.decision()
+        self.write("docs/DECISIONS.md", LIST)
+        self.assertEqual(self.problems(), [])
+
+    def test_decision_may_be_listed_in_area_map(self):
+        self.decision()
+        self.write("docs/map/export.md", "- [Use CSV](../decisions/2026-01-02-use-csv.md): x\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_active_not_listed(self):
+        self.decision()
+        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+
+    def test_map_md_does_not_count_as_list(self):
+        self.decision()
+        self.write("docs/MAP.md", "[Use CSV](decisions/2026-01-02-use-csv.md)\n")
+        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+
+    def test_active_listed_twice(self):
+        self.decision()
+        self.write("docs/DECISIONS.md", LIST)
+        self.write("docs/map/export.md", "- [Use CSV](../decisions/2026-01-02-use-csv.md): x\n")
+        self.assertEqual(self.problems(), [f"{D}: listed 2 times"])
+
+    def test_code_examples_do_not_count_as_listing(self):
+        self.decision()
+        self.write("docs/DECISIONS.md", LIST + "`[x](decisions/2026-01-02-use-csv.md)`\n"
+                                        "```\n[x](decisions/2026-01-02-use-csv.md)\n```\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_superseded_not_listed(self):
+        self.decision(status="superseded by 2026-02-03-use-xlsx")
+        self.decision("2026-02-03-use-xlsx")
+        self.write("docs/DECISIONS.md", "- [Use XLSX](decisions/2026-02-03-use-xlsx.md): x\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_superseded_but_still_listed(self):
+        self.decision(status="superseded by 2026-02-03-use-xlsx")
+        self.decision("2026-02-03-use-xlsx")
+        self.write("docs/DECISIONS.md", LIST + "- [Use XLSX](decisions/2026-02-03-use-xlsx.md): x\n")
+        self.assertEqual(self.problems(), [f"{D}: superseded but still listed"])
+
+    def test_superseded_by_missing_decision(self):
+        self.decision(status="superseded by 2026-02-03-use-xlsx")
+        self.assertEqual(self.problems(),
+                         [f"{D}: superseded by missing decision: 2026-02-03-use-xlsx"])
+
+    def test_superseded_missing_successor_and_listed_gives_both(self):
+        self.decision(status="superseded by 2026-02-03-use-xlsx")
+        self.write("docs/DECISIONS.md", LIST)
+        self.assertEqual(self.problems(), [
+            f"{D}: superseded but still listed",
+            f"{D}: superseded by missing decision: 2026-02-03-use-xlsx",
+        ])
+
+    def test_no_valid_status(self):
+        self.write(D, "# T\n\nno status here\n")
+        self.assertEqual(self.problems(), [f"{D}: no valid Status line"])
+        self.decision(status="maybe")
+        self.assertEqual(self.problems(), [f"{D}: no valid Status line"])
+        self.decision(status="superseded by Use-XLSX")
+        self.assertEqual(self.problems(), [f"{D}: no valid Status line"])
+
+    def test_bad_file_name(self):
+        self.write("docs/decisions/use-csv.md", "# T\n\nStatus: active\n")
+        self.assertEqual(self.problems(),
+                         ["docs/decisions/use-csv.md: file name must be YYYY-MM-DD-slug.md"])
+
+    def test_bad_name_and_bad_status_reports_name_only(self):
+        self.write("docs/decisions/use-csv.md", "# T\n\nStatus: maybe\n")
+        self.assertEqual(self.problems(),
+                         ["docs/decisions/use-csv.md: file name must be YYYY-MM-DD-slug.md"])
+
+    def test_bad_file_still_listed_reports_one_message(self):
+        self.write("docs/decisions/use-csv.md", "# T\n\nStatus: active\n")
+        self.write("docs/DECISIONS.md", "[x](decisions/use-csv.md)\n[y](decisions/use-csv.md)\n")
+        self.assertEqual(self.problems(),
+                         ["docs/decisions/use-csv.md: file name must be YYYY-MM-DD-slug.md"])
+
+    def test_decision_not_utf8_gives_only_utf8_message(self):
+        self.write(D, "# T\n\nStatus: active ş\n", encoding="iso-8859-9")
+        self.assertEqual(self.problems(), [f"{D}: not valid UTF-8"])
+
+    def test_decision_crlf_and_bom(self):
+        self.write(D, "\ufeff# T\r\n\r\nStatus: active\r\n")
+        self.write("docs/DECISIONS.md", LIST)
+        self.assertEqual(self.problems(), [])
+
+    def test_decision_order_with_other_problems(self):
+        self.decision("2026-01-05-b")
+        self.decision("2026-01-04-a")
+        self.write("docs/MAP.md", "`src/none/`\n")
+        self.assertEqual(self.problems(), [
+            "docs/MAP.md:1: path not found: src/none/",
+            "docs/decisions/2026-01-04-a.md: active but not listed",
+            "docs/decisions/2026-01-05-b.md: active but not listed",
+        ])
 
 
 class FindRootTests(Case):
