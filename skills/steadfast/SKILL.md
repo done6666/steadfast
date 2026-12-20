@@ -11,7 +11,7 @@ A few short Markdown files tell every new session what the project is, what it a
 
 ## Starting
 
-1. Read `docs/PROJECT.md`, `docs/STATE.md`, `docs/DECISIONS.md` and `docs/MAP.md`, unless you already have in this session.
+1. Read `docs/PROJECT.md`, `docs/STATE.md`, `docs/DECISIONS.md` and `docs/MAP.md`, unless they are still in your context.
 2. From the map, pick the areas the task touches. Open their files in `docs/map/`, if they have one, and the decision files whose subject your change touches. The reasons are only in those files.
 3. Stop there and go to the code. Leave the other decisions and areas closed.
 
@@ -21,7 +21,8 @@ A decision is a choice the user made that could reasonably have gone another way
 
 1. Write `docs/decisions/YYYY-MM-DD-short-name.md` from `templates/decision.md`, with the user's reasons.
 2. Add its row to `docs/DECISIONS.md`.
-3. Tell them in one line: "Recorded as a decision: the interface is German only."
+3. If the choice changes what the project is, its goals or its not-goals, update `docs/PROJECT.md` to match.
+4. Tell them in one line: "Recorded as a decision: the interface is German only."
 
 When the user knowingly replaces an earlier decision, as in "forget the web app, make it a desktop app", that is their agreement. Do not ask them to confirm it. Record the new decision, retire the old one as STANDARD.md describes, mention in a line any old reason that is lost, and carry on with the work.
 
@@ -43,6 +44,8 @@ Raise a challenge when any of these is true:
 - a request or a new idea conflicts with a decision, and the user may not realise it
 - the reasons in the decision file no longer hold
 - a request can be met only by working around a decision
+
+A not-goal in `docs/PROJECT.md` counts as a decision here.
 
 A workaround is something new you would add to make up for what a decision rules out. To recognise one, ask: would this be needed if the decision were different? If not, it is one, however small or easy to remove. Workarounds are easy to miss because the decision still seems to hold. It holds at a price, and the user should get to weigh that price.
 
@@ -89,7 +92,7 @@ Open an area file when an area has more to say than fits in its row: several ent
 When you have changed the project:
 
 1. Rewrite `docs/STATE.md` so that it describes today. Remove finished work instead of adding a log entry. If it is still true, leave it.
-2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If `docs/DECISIONS.md` is over its limit, ask the user before you merge decisions.
+2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. If a report is wrong, because the path is generated, ignored by git or in a submodule and only missing on this machine, leave the text and say so. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If `docs/DECISIONS.md` is over its limit, ask the user before you merge decisions.
 3. In your reply, mention the decisions you recorded, the documents you corrected and the questions this work raised.
 
 ## Setting up
@@ -100,11 +103,11 @@ To repair an existing setup, first look for what the checker cannot see: is the 
 
 This needs STANDARD.md and the templates. If you cannot read them, name the folder the user has to give you access to and stop there. A setup with guessed formats has to be redone.
 
-1. Read the README, the package files, the folder structure, and any `AGENTS.md`, `CLAUDE.md` and existing documents.
-2. Create the four required files from the templates, using what you found. Never overwrite an existing document; link to it instead of copying from it. If one of the four names is already taken by something else, ask.
+1. Read the README and the documents it points to, the package files, the folder structure, and any `AGENTS.md` and `CLAUDE.md`. Only list other documents by name.
+2. Create the four required files from the templates, using what you found. Never overwrite an existing document; link to it instead of copying from it. If one of the four names is already taken, or `docs/decisions/` or `docs/map/` already holds something else, leave it as it is and ask.
 3. Keep the map at the top level: one row per area and no area files yet.
 4. Leave the decision list empty, unless a document already records a choice together with its reason. Do not derive decisions from the code.
-5. Add the pointer block from `templates/agents-block.md`. "The pointer block" in STANDARD.md says which file it goes in.
+5. Add the pointer block from `templates/agents-block.md`. "The pointer block" in STANDARD.md says which file it goes in and where else to look for a `CLAUDE.md`.
 6. Run the checker and fix what it reports.
 7. Ask for what you could not find.
 
