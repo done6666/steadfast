@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -8,6 +9,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "steadfast" / "scripts"))
 
 import check  # noqa: E402
+
+HINT = " (if it is not a path, remove the backticks)"
+
+
+def not_listed(name="2026-01-02-use-csv"):
+    return ("active but not listed; docs/DECISIONS.md needs a row like: "
+            f"- [Choice](decisions/{name}.md): reason")
 
 
 class Case(unittest.TestCase):
@@ -25,6 +33,11 @@ class Case(unittest.TestCase):
 
     def problems(self):
         return check.check(self.root)
+
+    def forbid(self, rel):
+        path = self.root / rel
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o700)
 
 
 class CheckTests(Case):
@@ -62,6 +75,14 @@ class CheckTests(Case):
                                     "[d](a%20b.md) [e](MAP.md \"Map\") [f](mailto:a@b.co)\n")
         self.assertEqual(self.problems(), [])
 
+    def test_link_with_parentheses(self):
+        self.write("src/app/(marketing)/page.tsx", "x")
+        self.write("docs/STATE.md", "([p](../src/app/(marketing)/page.tsx)) "
+                                    "[q](../src/app/(marketing)/page.tsx \"Page\")\n"
+                                    "[r](../src/app/(shop)/page.tsx)\n")
+        self.assertEqual(self.problems(),
+                         ["docs/STATE.md:2: broken link: ../src/app/(shop)/page.tsx"])
+
     def test_fenced_code_is_ignored(self):
         self.write("docs/STATE.md", "```\n[x](nope.md)\n```\n")
         self.assertEqual(self.problems(), [])
@@ -95,7 +116,7 @@ class CheckTests(Case):
         self.write("docs/MAP.md", "`src/none/`\n[x](nope.md)\n" + "a" * 12000)
         self.assertEqual(self.problems(), [
             "docs/MAP.md: 12025 characters, limit 12000",
-            "docs/MAP.md:1: path not found: src/none/",
+            "docs/MAP.md:1: path not found: src/none/" + HINT,
             "docs/MAP.md:2: broken link: nope.md",
         ])
 
@@ -118,7 +139,7 @@ class MapTests(Case):
         self.write("src/billing/invoice.ts", "export function issueInvoice() {}\n")
         self.write("docs/MAP.md", "`src/pdf/`\n`src/billing/invoice.ts#createInvoice`\n`src/billing#x`\n")
         self.assertEqual(self.problems(), [
-            "docs/MAP.md:1: path not found: src/pdf/",
+            "docs/MAP.md:1: path not found: src/pdf/" + HINT,
             "docs/MAP.md:2: name not found: src/billing/invoice.ts#createInvoice",
             "docs/MAP.md:3: name not found: src/billing#x",
         ])
@@ -130,12 +151,12 @@ class MapTests(Case):
 
     def test_map_missing_path_shows_whole_reference(self):
         self.write("docs/MAP.md", "`src/gone.py#main`\n")
-        self.assertEqual(self.problems(), ["docs/MAP.md:1: path not found: src/gone.py#main"])
+        self.assertEqual(self.problems(), ["docs/MAP.md:1: path not found: src/gone.py#main" + HINT])
 
     def test_map_root_file_and_area_map(self):
         self.write("main.py", "def main(): pass\n")
         self.write("docs/map/core.md", "`./main.py#main` `./nope.py`\n")
-        self.assertEqual(self.problems(), ["docs/map/core.md:1: path not found: ./nope.py"])
+        self.assertEqual(self.problems(), ["docs/map/core.md:1: path not found: ./nope.py" + HINT])
 
     def test_map_name_in_binary_and_non_utf8_target(self):
         (self.root / "bin.dat").write_bytes(b"\xff\xfe\x00needle\x80")
@@ -147,6 +168,16 @@ class MapTests(Case):
         self.write("a.py", "def şablon(): pass\n")
         self.write("docs/MAP.md", "`./a.py#şablon`\n")
         self.assertEqual(self.problems(), [])
+
+    def test_map_name_may_hold_any_character(self):
+        self.write("src/net/socket.cpp", "void Socket::open() {}\nbool operator<(A a);\n")
+        self.write("docs/MAP.md", "`src/net/socket.cpp#Socket::open` `src/net/socket.cpp#operator<(A a)`\n"
+                                  "`src/net/gone.cpp#Socket::open`\n`src/net/socket.cpp#Socket::close`\n"
+                                  "`src/*.cpp#main` `#a/b`\n")
+        self.assertEqual(self.problems(), [
+            "docs/MAP.md:2: path not found: src/net/gone.cpp#Socket::open" + HINT,
+            "docs/MAP.md:3: name not found: src/net/socket.cpp#Socket::close",
+        ])
 
     def test_map_rule_does_not_apply_to_other_docs(self):
         self.write("docs/STATE.md", "`src/none/`\n")
@@ -169,12 +200,12 @@ class DecisionTests(Case):
 
     def test_active_not_listed(self):
         self.decision()
-        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+        self.assertEqual(self.problems(), [f"{D}: {not_listed()}"])
 
     def test_map_md_does_not_count_as_list(self):
         self.decision()
         self.write("docs/MAP.md", LIST)
-        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+        self.assertEqual(self.problems(), [f"{D}: {not_listed()}"])
 
     def test_active_listed_twice(self):
         self.decision()
@@ -207,7 +238,7 @@ class DecisionTests(Case):
     def test_active_decision_only_mentioned(self):
         self.decision()
         self.write("docs/DECISIONS.md", "See [Use CSV](decisions/2026-01-02-use-csv.md).\n")
-        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+        self.assertEqual(self.problems(), [f"{D}: {not_listed()}"])
 
     def test_broken_mention_is_still_reported(self):
         self.write("docs/map/export.md", "See [x](../decisions/2026-01-02-gone.md).\n")
@@ -216,9 +247,17 @@ class DecisionTests(Case):
 
     def test_row_list_markers_and_indent(self):
         self.decision()
-        for start in ("- ", "* ", "+ ", "  - ", "-   "):
+        for start in ("- ", "* ", "+ ", "  - ", "-   ", "1. ", "12) "):
             with self.subTest(start):
                 self.write("docs/DECISIONS.md", LIST.replace("- ", start, 1))
+                self.assertEqual(self.problems(), [])
+
+    def test_row_link_may_be_bold(self):
+        self.decision()
+        for mark in ("**", "__"):
+            with self.subTest(mark):
+                self.write("docs/DECISIONS.md",
+                           f"- {mark}[Use CSV](decisions/2026-01-02-use-csv.md){mark}: x\n")
                 self.assertEqual(self.problems(), [])
 
     def test_superseded_not_listed(self):
@@ -284,10 +323,69 @@ class DecisionTests(Case):
         self.decision("2026-01-04-a")
         self.write("docs/MAP.md", "`src/none/`\n")
         self.assertEqual(self.problems(), [
-            "docs/MAP.md:1: path not found: src/none/",
-            "docs/decisions/2026-01-04-a.md: active but not listed",
-            "docs/decisions/2026-01-05-b.md: active but not listed",
+            "docs/MAP.md:1: path not found: src/none/" + HINT,
+            "docs/decisions/2026-01-04-a.md: " + not_listed("2026-01-04-a"),
+            "docs/decisions/2026-01-05-b.md: " + not_listed("2026-01-05-b"),
         ])
+
+
+@unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs a user whom chmod can lock out")
+class UnreadableTests(Case):
+    def test_unreadable_file(self):
+        self.forbid("docs/STATE.md")
+        self.write("docs/MAP.md", "[x](nope.md)\n")
+        self.assertEqual(self.problems(), ["docs/STATE.md: cannot read: Permission denied",
+                                           "docs/MAP.md:1: broken link: nope.md"])
+
+    def test_unreadable_folders(self):
+        self.write("docs/map/a.md", "x")
+        self.write(D, "# T\n\nStatus: active\n")
+        self.forbid("docs/map")
+        self.forbid("docs/decisions")
+        self.assertEqual(self.problems(), ["docs/map: cannot read: Permission denied",
+                                           "docs/decisions: cannot read: Permission denied"])
+
+    def test_unreadable_docs_folder(self):
+        self.forbid("docs")
+        self.assertEqual(self.problems(), [
+            f"docs/{name}: cannot read: Permission denied"
+            for name in ("PROJECT.md", "STATE.md", "DECISIONS.md", "MAP.md", "map", "decisions")])
+        self.assertEqual(check.find_root(self.root / "docs"), self.root / "docs")
+
+    def test_target_in_unreadable_folder(self):
+        self.write("src/secret/a.py", "x")
+        self.write("docs/MAP.md", "[a](../src/secret/a.py)\n`src/secret/a.py#x`\n")
+        self.forbid("src/secret")
+        self.assertEqual(self.problems(), [
+            "docs/MAP.md:1: broken link: ../src/secret/a.py",
+            "docs/MAP.md:2: path not found: src/secret/a.py#x" + HINT,
+        ])
+
+
+class OverlongTests(Case):
+    LONG = "a" * 300
+
+    def test_overlong_link_and_path(self):
+        self.write("docs/MAP.md", f"[x]({self.LONG}.md)\n`src/{self.LONG}`\n")
+        self.assertEqual(self.problems(), [f"docs/MAP.md:1: broken link: {self.LONG}.md",
+                                           f"docs/MAP.md:2: path not found: src/{self.LONG}" + HINT])
+
+    def test_overlong_successor(self):
+        self.write(D, f"# T\n\nStatus: superseded by 2026-01-03-{self.LONG}\n")
+        self.assertEqual(self.problems(),
+                         [f"{D}: superseded by missing decision: 2026-01-03-{self.LONG}"])
+
+    def test_overlong_root(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check.main([self.LONG]), 2)
+
+
+class FolderInPlaceOfFileTests(Case):
+    def test_folder_named_like_a_document(self):
+        (self.root / "docs/STATE.md").unlink()
+        (self.root / "docs/STATE.md").mkdir()
+        (self.root / "docs/map/a.md").mkdir(parents=True)
+        self.assertEqual(self.problems(), ["docs/STATE.md: missing"])
 
 
 class FindRootTests(Case):
