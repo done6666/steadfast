@@ -23,6 +23,9 @@ AREA_LIMIT = 12000
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"(`+)(?:(?!\1).)+?\1")
 LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
+# What precedes a link that begins a list item. Five or more spaces after the
+# marker mean something else came first: prose_lines() blanks inline code.
+ROW_START = re.compile(r"^\s*[-*+][ \t]{1,4}$")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 NOT_A_PATH = re.compile(r"[\s*<>{}$:]")
 DECISION_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -71,7 +74,7 @@ class Doc:
                     yield number, span.group(0)[ticks:-ticks]
 
     def links(self):
-        """Yield (line number, target, resolved path) for local links outside code."""
+        """Yield (line number, target, resolved path, begins a list item) for local links outside code."""
         base = (self.root / self.rel).parent
         for number, line in self.prose_lines():
             for match in LINK.finditer(line):
@@ -82,7 +85,7 @@ class Doc:
                 if not path:
                     continue
                 resolved = self.root / path.lstrip("/") if path.startswith("/") else base / path
-                yield number, target, resolved
+                yield number, target, resolved, bool(ROW_START.match(line[:match.start()]))
 
 
 # A problem is (line number, message); line 0 means the whole file.
@@ -100,7 +103,7 @@ def limit_rule(limit: int) -> Rule:
 
 def link_rule(doc: Doc) -> List[Problem]:
     return [(number, f"broken link: {target}")
-            for number, target, resolved in doc.links() if not resolved.exists()]
+            for number, target, resolved, _ in doc.links() if not resolved.exists()]
 
 
 def is_repo_path(text: str) -> bool:
@@ -131,7 +134,7 @@ def file_contains(path: Path, name: str) -> bool:
 
 
 def listed_decisions(root: Path) -> Counter:
-    """Count links to decision files from DECISIONS.md and area maps."""
+    """Count list rows that begin with a decision link, in DECISIONS.md and area maps."""
     listed: Counter = Counter()
     decisions = os.path.normpath(root / "docs" / "decisions")
     rels = ["docs/DECISIONS.md"]
@@ -143,7 +146,9 @@ def listed_decisions(root: Path) -> Counter:
             doc = load(root, rel)
         except (OSError, UnicodeDecodeError):
             continue
-        for _, _, resolved in doc.links():
+        for _, _, resolved, is_row in doc.links():
+            if not is_row:
+                continue
             resolved = os.path.normpath(resolved)
             if os.path.dirname(resolved) == decisions:
                 listed[os.path.basename(resolved)] += 1

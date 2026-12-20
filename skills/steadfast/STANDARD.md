@@ -30,14 +30,14 @@ Limits count characters, not lines or bytes. They keep what is read every sessio
 
 When a file reaches its limit:
 
-- **`MAP.md`**: move the details of an area to `docs/map/<area>.md` and link to it.
-- **`DECISIONS.md`**: move the rows that concern a single area to the Decisions section of that area's file.
+- **`MAP.md`**: move the details of an area to `docs/map/<area>.md` and link to it. If every area is already one short row, combine neighbouring areas into one.
+- **`DECISIONS.md`**: move the rows that concern a single area to the Decisions section of that area's file. If only project-wide rows are left, merge related decisions into one new decision that supersedes them.
 - **`PROJECT.md` and `STATE.md`**: shorten the text.
 - **An area file**: split the area in two.
 
 ## File formats
 
-The `templates/` folder has a starting copy of each file. Replace every `<...>` placeholder with real content, or delete it if there is nothing to say yet.
+The `templates/` folder has a starting copy of each file. Replace every `<...>` placeholder with real content, or delete it if there is nothing to say yet. Replace a sample row in backticks as a whole, backticks included: in backticks it is only an example and does not count.
 
 ### PROJECT.md
 
@@ -49,11 +49,13 @@ Sections: Now, Next, Open ideas, Known problems.
 
 ### DECISIONS.md
 
-A single list. Each row links to the decision file and gives the reason in one sentence:
+A single list. A row is a list item that begins with the link to the decision file, followed by the reason in one sentence:
 
 ```markdown
 - [Store data in SQLite](decisions/2026-03-14-sqlite-storage.md): one user, and a backup is a file copy.
 ```
+
+A link to a decision anywhere else is a mention, not a row. Any decision may be mentioned, even a superseded one, as long as the link does not begin a list item.
 
 ### Decision files
 
@@ -94,7 +96,7 @@ One section, Areas, with one row per area: name, folder, what it does, where to 
 - **Billing** (`src/billing/`): creates and sends invoices. Start at `src/billing/invoice.ts#createInvoice`. [Details](map/billing.md)
 ```
 
-Write paths from the project root, in backticks. A path must contain a `/`, so write a file in the root as `./main.py`. To point at something inside a file, add `#` and a name exactly as it appears there. Never write line numbers; they go stale with the next edit.
+Write paths from the project root, in backticks. A path must contain a `/`, so write a file in the root as `./main.py`. To point at something inside a file, add `#` and a name exactly as it appears there. Never write line numbers; they go stale with the next edit. Backticked text with a `/` in it is taken for a path, so write things like application/json or api/v1/export without backticks.
 
 ### Area files
 
@@ -111,12 +113,12 @@ Sections: Purpose, Entry points, Decisions, Watch out for. Paths follow the same
 - Record a choice as soon as the user clearly makes it or accepts a proposal, and tell them in one line.
 - Record only choices that could reasonably have gone another way and would take work to reverse. Implementation details the agent picked are not decisions; if one matters, ask the user.
 - "Maybe" and "what if" are not decisions. Put them under Open ideas in `STATE.md`.
-- Each active decision is listed exactly once, in `DECISIONS.md` or in one area file.
+- List a new decision in `DECISIONS.md`. Its row moves to an area file only when `DECISIONS.md` is full. An active decision always has exactly one row.
 
 **Decisions are open to challenge.** When a new idea conflicts with a decision, or there is a better way, the agent names the decision, explains the better way and what it would cost, and proposes it. The decision stands until the user agrees to change it. Then:
 
-1. Write a new decision file and list it.
-2. Set the old file's status to `superseded by` the new one, and remove its row from the list. Keep the file and its reasons.
+1. Write a new decision file and list it. If the old decision is dropped without a replacement, the new one records the reversal.
+2. Set the old file's status to `superseded by` the new one, and remove its row. Keep the file and its reasons.
 
 **Stale documents are fixed on sight.** If the map or the state disagrees with the code, correct the document. If the code disagrees with a decision, change neither and tell the user.
 
@@ -141,7 +143,7 @@ The import is needed because Claude Code does not read `AGENTS.md` when there is
 - a required file that is missing, a file over its limit, or text that is not UTF-8
 - a link to a local file that does not exist
 - a path in `MAP.md` or an area file that does not exist, or a `#name` that no longer appears in its file
-- a decision file with a wrong name or status line, an active decision not listed exactly once, or a superseded one that is still listed or whose successor is missing
+- a decision file with a wrong name or status line, an active decision without exactly one row, or a superseded one that still has a row or whose successor is missing
 
 It ignores examples in code, except that backticked paths in the map are checked. Paths that start with `/`, `@` or `~`, or contain a space or any of `* < > { } $ :`, are skipped. Use plain inline links, `[text](path)`: reference-style links and `<angle-bracket>` targets are not reliably checked. It does not check heading anchors or web addresses.
 

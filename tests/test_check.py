@@ -84,7 +84,7 @@ class CheckTests(Case):
         self.write("docs/map/z.md", "[x](c.md)\n")
         self.write("docs/map/a.md", "[x](d.md)\n")
         self.write("docs/decisions/2026-01-01-x.md", "[x](e.md)\nStatus: active\n")
-        self.write("docs/DECISIONS.md", "[x](decisions/2026-01-01-x.md)\n")
+        self.write("docs/DECISIONS.md", "- [x](decisions/2026-01-01-x.md)\n")
         self.write("docs/STATE.md", "\n[x](g.md)\n[x](f.md)\n")
         got = [p.split(": broken")[0] for p in self.problems()]
         self.assertEqual(got, ["docs/PROJECT.md:1", "docs/STATE.md:2", "docs/STATE.md:3",
@@ -173,7 +173,7 @@ class DecisionTests(Case):
 
     def test_map_md_does_not_count_as_list(self):
         self.decision()
-        self.write("docs/MAP.md", "[Use CSV](decisions/2026-01-02-use-csv.md)\n")
+        self.write("docs/MAP.md", LIST)
         self.assertEqual(self.problems(), [f"{D}: active but not listed"])
 
     def test_active_listed_twice(self):
@@ -187,6 +187,39 @@ class DecisionTests(Case):
         self.write("docs/DECISIONS.md", LIST + "`[x](decisions/2026-01-02-use-csv.md)`\n"
                                         "```\n[x](decisions/2026-01-02-use-csv.md)\n```\n")
         self.assertEqual(self.problems(), [])
+
+    def test_mention_of_listed_decision_is_not_a_listing(self):
+        self.decision()
+        self.write("docs/DECISIONS.md", LIST)
+        self.write("docs/map/export.md", "See [Use CSV](../decisions/2026-01-02-use-csv.md).\n"
+                                         "- Quotes: see [Use CSV](../decisions/2026-01-02-use-csv.md)\n"
+                                         "- `a` [Use CSV](../decisions/2026-01-02-use-csv.md)\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_mention_of_superseded_decision_is_not_a_listing(self):
+        self.decision(status="superseded by 2026-02-03-use-xlsx")
+        self.decision("2026-02-03-use-xlsx")
+        self.write("docs/DECISIONS.md", "- [Use XLSX](decisions/2026-02-03-use-xlsx.md): replaces "
+                                        "[CSV](decisions/2026-01-02-use-csv.md)\n")
+        self.write("docs/map/export.md", "Was [CSV](../decisions/2026-01-02-use-csv.md).\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_active_decision_only_mentioned(self):
+        self.decision()
+        self.write("docs/DECISIONS.md", "See [Use CSV](decisions/2026-01-02-use-csv.md).\n")
+        self.assertEqual(self.problems(), [f"{D}: active but not listed"])
+
+    def test_broken_mention_is_still_reported(self):
+        self.write("docs/map/export.md", "See [x](../decisions/2026-01-02-gone.md).\n")
+        self.assertEqual(self.problems(),
+                         ["docs/map/export.md:1: broken link: ../decisions/2026-01-02-gone.md"])
+
+    def test_row_list_markers_and_indent(self):
+        self.decision()
+        for start in ("- ", "* ", "+ ", "  - ", "-   "):
+            with self.subTest(start):
+                self.write("docs/DECISIONS.md", LIST.replace("- ", start, 1))
+                self.assertEqual(self.problems(), [])
 
     def test_superseded_not_listed(self):
         self.decision(status="superseded by 2026-02-03-use-xlsx")
@@ -233,7 +266,7 @@ class DecisionTests(Case):
 
     def test_bad_file_still_listed_reports_one_message(self):
         self.write("docs/decisions/use-csv.md", "# T\n\nStatus: active\n")
-        self.write("docs/DECISIONS.md", "[x](decisions/use-csv.md)\n[y](decisions/use-csv.md)\n")
+        self.write("docs/DECISIONS.md", "- [x](decisions/use-csv.md)\n- [y](decisions/use-csv.md)\n")
         self.assertEqual(self.problems(),
                          ["docs/decisions/use-csv.md: file name must be YYYY-MM-DD-slug.md"])
 
