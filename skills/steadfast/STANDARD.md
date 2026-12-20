@@ -31,7 +31,7 @@ The `templates/` folder has a starting copy of each file. Replace every `<...>` 
 
 ### PROJECT.md
 
-Sections: What it is, Goals, Not goals. When a choice changes any of them, update this file in the same step.
+Sections: What it is, Goals, Not goals. When a choice changes any of them, update this file in the same step, without describing work still to come as done.
 
 ### STATE.md
 

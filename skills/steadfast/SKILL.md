@@ -21,7 +21,7 @@ A decision is a choice the user made that could reasonably have gone another way
 
 1. Write `docs/decisions/YYYY-MM-DD-short-name.md` from `templates/decision.md`, with the user's reasons.
 2. Add its row to `docs/DECISIONS.md`.
-3. If the choice changes what the project is, its goals or its not-goals, update `docs/PROJECT.md` to match.
+3. If the choice changes what the project is, its goals or its not-goals, update `docs/PROJECT.md` to match, without describing work still to come as done.
 4. Tell them in one line: "Recorded as a decision: the interface is German only."
 
 When the user knowingly replaces an earlier decision, as in "forget the web app, make it a desktop app", that is their agreement. Do not ask them to confirm it. Record the new decision, retire the old one as STANDARD.md describes, mention in a line any old reason that is lost, and carry on with the work.
