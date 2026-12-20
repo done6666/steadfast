@@ -21,14 +21,16 @@ A decision is a choice the user made that could reasonably have gone another way
 
 1. Write `docs/decisions/YYYY-MM-DD-short-name.md` from `templates/decision.md`, with the user's reasons.
 2. Add its row to `docs/DECISIONS.md`.
-3. Tell them in one line: "Recorded as a decision: export to CSV."
+3. Tell them in one line: "Recorded as a decision: the interface is German only."
+
+When the user knowingly replaces an earlier decision, as in "forget the web app, make it a desktop app", that is their agreement. Do not ask them to confirm it. Record the new decision, retire the old one as STANDARD.md describes, mention in a line any old reason that is lost, and carry on with the work.
 
 What is not a decision goes elsewhere:
 
 | What came up | Where it goes |
 |---|---|
 | "Maybe", "someday", "what if" | Open ideas in `docs/STATE.md` |
-| Your own proposal, not accepted yet | your reply |
+| Your own proposal, not answered yet | your reply, and one line under Open ideas in `docs/STATE.md` |
 | An implementation detail you chose | nowhere; if it matters, ask the user |
 
 ## Challenging a decision
@@ -37,22 +39,36 @@ Decisions are written down so that nobody breaks them by accident, not to end th
 
 Raise a challenge when any of these is true:
 
-- a request or a new idea conflicts with a decision
+- you see a clearly better way, even if nothing is broken
+- a request or a new idea conflicts with a decision, and the user may not realise it
 - the reasons in the decision file no longer hold
-- you can meet a request only by working around a decision: a second copy of the data, an index, a cache, a special case
+- a request can be met only by working around a decision
 
-The last one is easy to miss. "The decision still holds, the index is only a copy" describes the price of keeping the decision, and the user should get to weigh that price.
+To recognise a workaround, ask: would this be needed if the decision were different? If not, it is one, however small or easy to remove. Workarounds are easy to miss because the decision still seems to hold. It holds at a price, and the user should get to weigh that price.
 
 A challenge is part of your reply and has four parts:
 
 1. **The decision**, by name.
-2. **What strains it**, with numbers if you can measure them.
+2. **What strains it**: the reason or assumption behind it that no longer holds, with numbers if you can measure them.
 3. **The better way and its cost**: what has to be migrated, and which of the old reasons would be lost.
 4. **Your recommendation**, ending in a question the user can answer.
 
-Until they answer, the decision stands. If the request can be met within it, you may do that and still raise the challenge. If not, stop and ask.
+Until they answer, the decision stands:
 
-- **They agree:** record the new decision, retire the old one as STANDARD.md describes, then build it.
+- **The request can be met without a workaround:** build it, and still raise anything worth raising.
+- **It needs a workaround, or cannot be met:** ask before you build anything.
+
+Either way, leave the open question under Open ideas in `docs/STATE.md`, as one line of this shape:
+
+```markdown
+- Proposed: <better way>, because <what strains it>. Would change "<decision>". Waiting for the user.
+```
+
+Do not raise it again unless the task touches it.
+
+When they answer, remove that line.
+
+- **They agree:** record the new decision, retire the old one, then build it.
 - **They decline:** the decision stays. Add any new reason they gave to its file, and come back to it only when something changes.
 
 ## Keeping documents true
@@ -71,12 +87,14 @@ Open an area file when an area has more to say than fits in its row: several ent
 When you have changed the project:
 
 1. Rewrite `docs/STATE.md` so that it describes today. Remove finished work instead of adding a log entry. If it is still true, leave it.
-2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them.
-3. In your reply, mention the decisions you recorded, the documents you corrected and the questions that are open.
+2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If `docs/DECISIONS.md` is over its limit, ask the user before you merge decisions.
+3. In your reply, mention the decisions you recorded, the documents you corrected and the questions this work raised.
 
 ## Setting up
 
-Only when the user asks for it. To repair an existing setup, start at step 6.
+Only when the user asks for it.
+
+To repair an existing setup, first look for what the checker cannot see: is the pointer block in the right file, complete and between its markers? Then run the checker. Do steps 2 to 5 only for what is missing, and finish with steps 6 and 7.
 
 This needs STANDARD.md and the templates. If you cannot read them, name the folder the user has to give you access to and stop there. A setup with guessed formats has to be redone.
 

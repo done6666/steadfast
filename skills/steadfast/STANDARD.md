@@ -31,7 +31,7 @@ Limits count characters, not lines or bytes. They keep what is read every sessio
 When a file reaches its limit:
 
 - **`MAP.md`**: move the details of an area to `docs/map/<area>.md` and link to it. If every area is already one short row, combine neighbouring areas into one.
-- **`DECISIONS.md`**: move the rows that concern a single area to the Decisions section of that area's file. If only project-wide rows are left, merge related decisions into one new decision that supersedes them.
+- **`DECISIONS.md`**: move the rows that concern a single area to the Decisions section of that area's file. If only project-wide rows are left, propose to the user to merge related decisions into one new decision that supersedes them.
 - **`PROJECT.md` and `STATE.md`**: shorten the text.
 - **An area file**: split the area in two.
 
@@ -112,10 +112,10 @@ Sections: Purpose, Entry points, Decisions, Watch out for. Paths follow the same
 
 - Record a choice as soon as the user clearly makes it or accepts a proposal, and tell them in one line.
 - Record only choices that could reasonably have gone another way and would take work to reverse. Implementation details the agent picked are not decisions; if one matters, ask the user.
-- "Maybe" and "what if" are not decisions. Put them under Open ideas in `STATE.md`.
+- "Maybe" and "what if" are not decisions. Put them under Open ideas in `STATE.md`. A proposal the user has not answered goes there too, as one line.
 - List a new decision in `DECISIONS.md`. Its row moves to an area file only when `DECISIONS.md` is full. An active decision always has exactly one row.
 
-**Decisions are open to challenge.** When a new idea conflicts with a decision, or there is a better way, the agent names the decision, explains the better way and what it would cost, and proposes it. The decision stands until the user agrees to change it. Then:
+**Decisions are open to challenge.** When a new idea conflicts with a decision, or there is a better way, the agent names the decision, explains the better way and what it would cost, and proposes it. The decision stands until the user agrees to change it; knowingly choosing something else is agreeing. Then:
 
 1. Write a new decision file and list it. If the old decision is dropped without a replacement, the new one records the reversal.
 2. Set the old file's status to `superseded by` the new one, and remove its row. Keep the file and its reasons.

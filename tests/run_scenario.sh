@@ -9,9 +9,10 @@
 #
 # The setup scenario never gets the block: installing it is the task.
 #
-# Prints the run folder and the agent's last message. The run folder holds
-# work/ (the project, with the agent's changes uncommitted), transcript.jsonl
-# and stderr.txt. Compare the result with expect.md by hand.
+# Prints the scenario, the run folder and the agent's last message. The run
+# folder holds work/ (the project, with the agent's changes uncommitted),
+# scenario.txt, transcript.jsonl and stderr.txt. Compare the result with
+# expect.md by hand.
 #
 # Environment: MODEL (default sonnet), RUNS (where run folders go, default
 # the system's temporary folder), RUN_TIMEOUT (seconds, default 900).
@@ -36,9 +37,12 @@ case $arm in none | block | skill) ;; *) usage ;; esac
 
 parent=${RUNS:-${TMPDIR:-/tmp}}
 mkdir -p "$parent"
-run=$(mktemp -d "${parent%/}/$id-$arm.XXXXXX")
+parent=$(cd "$parent" && pwd)
+# The agent sees this path, so it must not say what is being tested.
+run=$(mktemp -d "${parent%/}/run.XXXXXX")
 work=$run/work
 mkdir "$work"
+echo "$id $arm" >"$run/scenario.txt"
 
 if [ -d "$scenario/project" ]; then
   cp -R "$scenario/project/." "$work/"
@@ -104,6 +108,7 @@ perl -e 'alarm shift; exec @ARGV or die "cannot run $ARGV[0]: $!\n"' "${RUN_TIME
   ${instructions[@]+"${instructions[@]}"} \
   </dev/null >"$run/transcript.jsonl" 2>"$run/stderr.txt" || status=$?
 
+echo "scenario: $id, arm: $arm"
 echo "run folder: $run"
 python3 - "$run/transcript.jsonl" <<'PY'
 import json
