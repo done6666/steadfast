@@ -1,3 +1,5 @@
+2026-12-21: opencode test aracı güvenli biçimde yalıtılamadığı için bırakıldı ve geri alındı; durum için docs/STATE.md.
+
 # Steadfast'i opencode için olgunlaştırma: kısa tasarım
 
 Durum: 2026-12-20'de sohbette onaylandı. Kullanıcı modeli seçti: OpenCode Go üzerinden DeepSeek v4.1 flash (`opencode-go/deepseek-v4.1-flash`).

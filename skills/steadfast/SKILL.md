@@ -92,7 +92,7 @@ Open an area file when an area has more to say than fits in its row: several ent
 When you have changed the project:
 
 1. Rewrite `docs/STATE.md` so that it describes today. Remove finished work instead of adding a log entry. If it is still true, leave it.
-2. Run `scripts/check.py` from this skill's folder with `python3` in the project and fix what it reports, including problems that were there before you. If a report is wrong, because the path is generated, ignored by git or in a submodule and only missing on this machine, leave the text and say so. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If a file is over its limit, ask the user before you merge decisions or drop an open idea.
+2. Run `python3 <this skill's folder>/scripts/check.py <project folder>`, passing the project folder explicitly, and fix what it reports, including problems that were there before you. If a report is wrong, because the path is generated, ignored by git or in a submodule and only missing on this machine, leave the text and say so. If you cannot tell where this skill's folder is, or have no Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If a file is over its limit, ask the user before you merge decisions or drop an open idea.
 3. In your reply, mention the decisions you recorded, the documents you corrected and the questions this work raised.
 
 ## Setting up

@@ -4,7 +4,7 @@ Status: active
 
 ## Decision
 
-Steadfast supports opencode with the same skill that Claude Code uses. opencode users install it by cloning this repository into `~/.config/opencode/skills/steadfast`. The skill names the checker as `scripts/check.py` in its own folder, which works in both agents.
+Steadfast supports opencode with the same skill that Claude Code uses. opencode users install it by cloning this repository into `~/.config/opencode/skills/steadfast`. The skill names the checker as `scripts/check.py` in its own folder, and both agents report the skill's folder when it loads. opencode has not been rerun with this wording.
 
 ## Why
 

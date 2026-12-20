@@ -24,5 +24,5 @@ None.
 - In opencode, the `reversal` scenario left the old JSON customers unmigrated.
 - The opencode evidence is one run per scenario, from before the checker path was reworded. It has not been rerun.
 - There is no safe automated way to run the scenarios in opencode yet; the scenario runner only drives Claude Code.
-- The scenario evidence is thin: one or two runs each. Only `setup` ran after the last small wording changes to the skill and the pointer block.
+- The scenario evidence is thin: one or two runs each. After the latest skill change, Claude Code ran `choice` and `setup`; after the checker-path fix, `setup` again and passed.
 - No scenario covers a request against a not-goal, a project that already has its own `docs/decisions/` or `docs/map/`, or a `CLAUDE.md` outside the project root.
