@@ -124,6 +124,8 @@ Sections: Purpose, Entry points, Decisions, Watch out for. Paths follow the same
 | only one of them | that file |
 | both | `AGENTS.md`; if `CLAUDE.md` neither imports it nor is a symlink to it, add `@AGENTS.md` as its first line |
 
+opencode reads `AGENTS.md`, and `CLAUDE.md` in a folder that has none, so the same placement works there. It does not read `.claude/CLAUDE.md`, so a block placed only there is invisible to it.
+
 Claude Code does not read `AGENTS.md` when there is a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the project or in a folder above it, so each of them counts as a `CLAUDE.md`; only the user's own `~/.claude/CLAUDE.md` does not. From `.claude/CLAUDE.md` the import is `@../AGENTS.md`. `CLAUDE.local.md` is personal, and a file above the project serves other projects too: leave both alone and put the block or the import in a `CLAUDE.md` in the project, new if need be.
 
 ## The checker
