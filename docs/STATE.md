@@ -21,5 +21,5 @@ None.
 
 - Installing from GitHub is untested.
 - Only Claude Code has been tried. Using the pointer block and the standard with another agent is untested.
-- The scenario evidence is thin: one or two runs each. `find`, `musing`, `conflict`, `stale-map`, `drift` and `setup` last ran just before one clause about `docs/PROJECT.md` was added to the skill and the standard.
+- The scenario evidence is thin: one or two runs each. Only `setup` ran after the last small wording changes to the skill and the pointer block.
 - No scenario covers a request against a not-goal, a project that already has its own `docs/decisions/` or `docs/map/`, or a `CLAUDE.md` outside the project root.

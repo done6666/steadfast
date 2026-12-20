@@ -92,7 +92,7 @@ Open an area file when an area has more to say than fits in its row: several ent
 When you have changed the project:
 
 1. Rewrite `docs/STATE.md` so that it describes today. Remove finished work instead of adding a log entry. If it is still true, leave it.
-2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. If a report is wrong, because the path is generated, ignored by git or in a submodule and only missing on this machine, leave the text and say so. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If `docs/DECISIONS.md` is over its limit, ask the user before you merge decisions.
+2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/check.py"` in the project and fix what it reports, including problems that were there before you. If a report is wrong, because the path is generated, ignored by git or in a submodule and only missing on this machine, leave the text and say so. Without Python, make the same checks by hand; "The checker" in STANDARD.md lists them. If a file is over its limit, ask the user before you merge decisions or drop an open idea.
 3. In your reply, mention the decisions you recorded, the documents you corrected and the questions this work raised.
 
 ## Setting up
@@ -108,7 +108,7 @@ This needs STANDARD.md and the templates. If you cannot read them, name the fold
 3. Keep the map at the top level: one row per area and no area files yet.
 4. Leave the decision list empty, unless a document already records a choice together with its reason. Do not derive decisions from the code.
 5. Add the pointer block from `templates/agents-block.md`. "The pointer block" in STANDARD.md says which file it goes in and where else to look for a `CLAUDE.md`.
-6. Run the checker and fix what it reports.
+6. Run the checker and fix what it reports, except in files that were in `docs/decisions/` or `docs/map/` before you came.
 7. Ask for what you could not find.
 
 The goals are usually what is missing: code shows what a project does, not what it is for. If no document states them, write "Not settled yet." under Goals and Not goals, and end your reply by asking the user. You may suggest goals there, as questions.
