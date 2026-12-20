@@ -44,13 +44,15 @@ Then open your project and say:
 Set up Steadfast in this project.
 ```
 
-The agent drafts the files from what is already there, does not overwrite existing documents, and asks you for what it cannot find, usually the goals. Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`; setup takes care of that. It runs only when you ask.
+The agent drafts the files from what is already there, does not overwrite existing documents, and asks you for what it cannot find, usually the goals. Setup runs only when you ask.
+
+Claude Code reads `AGENTS.md` directly from version 2.1.277, and only when there is no `CLAUDE.md`. Setup puts the block in the file that is read.
 
 The skill's files are outside your project, so Claude Code may ask for permission to read them and to run the checker.
 
 ## Use with other agents
 
-Only Claude Code has been tested, with Sonnet as the model. Any agent that reads Markdown should be able to follow the files, but that is untested:
+Only Claude Code has been tested, version 2.1.353 with Sonnet as the model. Any agent that reads Markdown should be able to follow the files, but that is untested:
 
 1. Create the four files from the [templates](skills/steadfast/templates/), following [STANDARD.md](skills/steadfast/STANDARD.md).
 2. Copy [agents-block.md](skills/steadfast/templates/agents-block.md) into the instruction file your agent reads, such as `AGENTS.md`.
@@ -63,7 +65,7 @@ With the skill, the agent runs [check.py](skills/steadfast/scripts/check.py) whe
 python3 skills/steadfast/scripts/check.py path/to/your/project
 ```
 
-It finds missing or oversized files, broken links, map entries that no longer match the code, and decisions that are not listed correctly. It cannot tell whether a document is true.
+It finds missing, unreadable or oversized files, broken links, map entries that no longer match the code, and decisions that are not listed correctly. It cannot tell whether a document is true.
 
 ## Work on Steadfast
 
